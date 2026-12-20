@@ -352,12 +352,13 @@ export function build(card) {
   // ---- ?test: the material on a few cards -----------------------------------------------------------------------------
   const chimneys = [], train = [];
   // the unfolding, in seconds after open(): [stage, start, gap between pieces or the span the stage is spread over]
-  const PLAN = [['ground', 0.2, -1.5], ['woods', 1.2, -2.0], ['homes', 3.4, 0.45], ['props', 4.7, 0.2], ['gifts', 6.9, 0.22], ['tree', 8.3, 0], ['train', 9.6, 0.32], ['banner', 11.2, 0]];
+  const PLAN = [['ground', 0.2, -2.4], ['woods', 1.8, -3.2], ['homes', 5.2, 0.9], ['props', 7.6, 0.3], ['gifts', 10.8, 0.4], ['tree', 13.2, 0], ['train', 15.6, 0.6], ['banner', 18.2, 0]];
+  const SLOW = 3;   // every piece rises, overshoots and settles this many times slower than the kit's flap
   const open = () => { for (const [name, t0, gap] of PLAN) { const hs = STAGES[name], n = hs.length;
     // within a stage the nearest card rises first (it lies on top of the flat stack); the train and the gifts in the order they were made
     const order = gap < 0 ? hs.slice().sort((a, b) => b.z - a.z) : hs;
     order.forEach((h, i) => H.fold(h, true, t0 + (gap < 0 ? (-gap * i) / Math.max(1, n - 1) : gap * i))); } };
-  const world = { H, open, score: SCORE, openSeconds: 12.4 };
+  const world = { H, open, score: SCORE, openSeconds: 21.5 };
   if (flags.TEST) {
     popup(...conifer({ w: 4.6, h: 8, tiers: 5, seed: 3 }), { x: -2, z: -9, cross: true });
     
@@ -477,6 +478,7 @@ export function build(card) {
   H.onStep((t, dt) => { life.update(dt, H.target); stepTrain(dt); });
   H.onRestart(() => { life.reset(H.target); trainA = Math.PI * 0.5 - 0.1; trainV = 0; steamT = 0; for (const s of steam) { s.age = 9; s.m.visible = false; } placeTrain(); });
 
+  for (const h of H.hinges) { const step = h.spring.step.bind(h.spring); h.spring.step = (dt) => step(dt / SLOW); }
   if (card.auto) H.cue(0.3, open);
   H.start();
   return world;
