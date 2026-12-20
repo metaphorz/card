@@ -20,6 +20,10 @@ const note = el('div', { id: 'note', role: 'button', tabIndex: 0, title: 'Tap to
   ...(card.message ? [el('p', { textContent: card.message })] : []), ...(card.from ? [el('i', { textContent: card.from })] : []));
 const mute = el('button', { className: 'tab', textContent: '♪ on', title: 'Music on / off' });
 document.body.append(cover, note, mute);
+// the name stays on one line: shrink it until it fits the cover's width (again if the window changes shape)
+const nameEl = front.querySelector('h1');
+const fitName = () => { nameEl.style.fontSize = ''; let px = parseFloat(getComputedStyle(nameEl).fontSize); while (nameEl.scrollWidth > nameEl.clientWidth + 1 && px > 12) nameEl.style.fontSize = `${px -= 1}px`; };
+fitName(); addEventListener('resize', fitName); document.fonts?.ready.then(fitName);
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 try {
