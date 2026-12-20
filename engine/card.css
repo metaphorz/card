@@ -30,3 +30,4 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 body.capture #cover, body.capture #note, body.capture .tab { display: none; }
 @media (prefers-reduced-motion: reduce) { #front, #note { transition-duration: .01s; } }
 @media (min-aspect-ratio: 5/4) { #note { --tx: 0%; left: calc(16px + env(safe-area-inset-left)); width: min(36vw, 360px); } }
+#note .names { display: inline-block; white-space: nowrap; }

@@ -16,7 +16,7 @@ const front = el('div', { id: 'front' }, el('small', { textContent: card.coverLi
 front.insertAdjacentHTML('beforeend', COVER_ART); front.append(openBtn);
 const cover = el('div', { id: 'cover' }, front);
 const note = el('div', { id: 'note', role: 'button', tabIndex: 0, title: 'Tap to tuck the note away' },
-  el('b', { textContent: `${card.headline || 'Merry Christmas'}${card.to ? ', ' + card.to : ''}!` }),
+  el('b', {}, `${card.headline || 'Merry Christmas'}${card.to ? ', ' : '!'}`, ...(card.to ? [el('span', { className: 'names', textContent: `${card.to}!` })] : [])),   // the names never break across lines
   ...(card.message ? [el('p', { textContent: card.message })] : []), ...(card.from ? [el('i', { textContent: card.from })] : []));
 const mute = el('button', { className: 'tab', textContent: '♪ on', title: 'Music on / off' });
 document.body.append(cover, note, mute);

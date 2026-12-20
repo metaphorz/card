@@ -40,8 +40,8 @@ def main():
     ap.add_argument("--theme", default="xmas", help="a file in engine/themes/ (without .js)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing card")
     a = ap.parse_args()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", a.slug) or a.slug in ("engine", "tools"):
-        sys.exit("slug: lowercase letters, digits and dashes only")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", a.slug) or a.slug in ("engine", "tools"):
+        sys.exit("slug: letters, digits and dashes only")
     if not (ROOT / "engine" / "themes" / f"{a.theme}.js").exists():
         sys.exit(f"no theme engine/themes/{a.theme}.js")
     out = ROOT / a.slug / "index.html"

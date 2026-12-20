@@ -234,8 +234,8 @@ export function build(card) {
   const banner = () => {
     const name = String(card.to || 'You').slice(0, 28), head = String(card.headline || 'Merry Christmas').slice(0, 34);
     const nameSize0 = 1.12, headSize0 = 0.5;
-    let bw = Math.max(textWidth(name, 'italic', 700) * nameSize0, textWidth(head, '', 700) * headSize0) + 1.7;
-    const k = Math.min(1, 11 / bw); bw = Math.max(6.4, Math.min(11, bw));
+    const tw = Math.max(textWidth(name, 'italic', 700) * nameSize0, textWidth(head, '', 700) * headSize0), PAD = 2.7;   // room for the frame and the holly
+    const bw = Math.max(6.4, Math.min(11, tw + PAD)), k = Math.min(1, (bw - PAD) / tw);
     const nameSize = nameSize0 * k, headSize = headSize0 * k;
     return P2.drawnPiece((g, ink) => {
       for (const sx of [-1, 1]) { const x = sx * (bw / 2 - 0.5);
