@@ -43,7 +43,8 @@ try {
     try { music.unlock(); music.start(); } catch (e) { console.warn(e); }
     cover.classList.add('gone');
     setTimeout(() => world.open(), 450);
-    setTimeout(() => { note.classList.add('up'); mute.classList.add('on'); }, 6200);
+    setTimeout(() => mute.classList.add('on'), 2500);
+    setTimeout(() => note.classList.add('up'), 450 + ((world.openSeconds ?? 5) + 1.4) * 1000);
     setTimeout(() => cover.remove(), 2400);
   };
 } catch (e) {

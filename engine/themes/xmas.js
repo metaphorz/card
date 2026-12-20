@@ -60,7 +60,11 @@ export function build(card) {
   const { flags } = H;
   let rnd = P2.rng(77);
   const between = (a, b) => a + rnd() * (b - a);
-  const popup = (pts, paint, o = {}) => H.popup(pts, paint, o);
+  // every piece joins the stage that is current when it is made; open() raises the stages one after another
+  const STAGES = { ground: [], woods: [], homes: [], props: [], gifts: [], tree: [], train: [], banner: [] };
+  let STAGE = 'props';
+  const popup = (pts, paint, o = {}) => { const h = H.popup(pts, paint, o); STAGES[STAGE].push(h); return h; };
+  const stack = (x, z, layers, o) => { const hs = H.stack(x, z, layers, o); STAGES[STAGE].push(...hs); return hs; };
   const label = (g, s, x, y, size, color, { weight = 700, style = '', font = 'Georgia, "Times New Roman", serif' } = {}) => {
     g.save(); g.translate(x, y); g.scale(size / 100, -size / 100); g.font = `${style} ${weight} 100px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = color; g.fillText(s, 0, 0); g.restore();
@@ -347,7 +351,13 @@ export function build(card) {
 
   // ---- ?test: the material on a few cards -----------------------------------------------------------------------------
   const chimneys = [], train = [];
-  const world = { H, open: () => H.setOpen(true), score: SCORE };
+  // the unfolding, in seconds after open(): [stage, start, gap between pieces or the span the stage is spread over]
+  const PLAN = [['ground', 0.2, -1.5], ['woods', 1.2, -2.0], ['homes', 3.4, 0.45], ['props', 4.7, 0.2], ['gifts', 6.9, 0.22], ['tree', 8.3, 0], ['train', 9.6, 0.32], ['banner', 11.2, 0]];
+  const open = () => { for (const [name, t0, gap] of PLAN) { const hs = STAGES[name], n = hs.length;
+    // within a stage the nearest card rises first (it lies on top of the flat stack); the train and the gifts in the order they were made
+    const order = gap < 0 ? hs.slice().sort((a, b) => b.z - a.z) : hs;
+    order.forEach((h, i) => H.fold(h, true, t0 + (gap < 0 ? (-gap * i) / Math.max(1, n - 1) : gap * i))); } };
+  const world = { H, open, score: SCORE, openSeconds: 12.4 };
   if (flags.TEST) {
     popup(...conifer({ w: 4.6, h: 8, tiers: 5, seed: 3 }), { x: -2, z: -9, cross: true });
     
@@ -360,9 +370,11 @@ export function build(card) {
   const free = (x, z, m = 0) => keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
   mark(TREE[0], TREE[1], RING + 1.9); mark(POND.x, POND.z, 5.6);
 
+  STAGE = 'tree';
   H.glowing(popup(treePts, treePaint, { x: TREE[0], z: TREE[1], cross: true, sway: 0.25, yaw: 0.42 }).group);
   H.lamp(TREE[0], 5, TREE[1] + 2.4, 1.3, 15);
   // presents at the tree's foot, inside the ring
+  STAGE = 'gifts';
   present(-2.1, -4.3, 0.75, 1.2, C.red, C.cream, 0.35, true, 31); present(-0.6, -3.6, 0.55, 0.8, C.gold, C.red, -0.3, false, 32);
   present(1.2, -3.9, 0.9, 1.0, '#3f6fa0', C.gold, 0.2, true, 33); present(2.5, -4.9, 0.6, 1.5, C.pineB, C.cream, -0.45, false, 34);
   present(-3.2, -5.6, 0.6, 0.7, C.cream, C.red, 0.6, false, 35); present(0.4, -2.6, 0.42, 0.5, C.red, C.gold, 0.5, false, 36);
@@ -376,6 +388,7 @@ export function build(card) {
     g.userData.follow = (p) => { const k = Math.min(1, Math.max(0, (p - 0.12) / 0.7)), e = k * k * (3 - 2 * k); b.rotation.y = Math.PI / 2 * e; b.position.z = 0.1 * (1 - e); };
     g.userData.follow(1); return g;
   };
+  STAGE = 'train';
   for (const [side, front, len] of CARS) train.push({ len: len * TS, h: popup(null, null, { node: carNode(side, front, TREE[0], TREE[1] + RING), height: 2.5, x: TREE[0], z: TREE[1] + RING, yaw: 0, scale: TS, order: 3 + train.length * 0.6 }) });
   for (const c of train) H.glowing(c.h.group);
   let trainA = Math.PI * 0.5 - 0.1, trainV = 0;                    // the engine's angle on the ring; its speed in units a second
@@ -385,21 +398,25 @@ export function build(card) {
   placeTrain();
 
   // the banner in front of the ring, facing the camera
+  STAGE = 'banner';
   const BAN = [0, 3.7]; { const [pts, paint] = banner(); popup(pts, paint, { x: BAN[0], z: BAN[1], yaw: 0, order: 5.5 }); mark(BAN[0], BAN[1], 5.6); }
   H.lamp(BAN[0], 3.2, BAN[1] + 2.5, 0.9, 12);
 
+  STAGE = 'homes';
   chimneys.push(cottage(-14.5, -10, { yaw: 0.32, seed: 71 }));
   chimneys.push(cottage(13.5, -14, { w: 4.6, d: 3.6, wallH: 3.0, roofH: 2.4, wall: C.timberB, door: C.red, yaw: -0.3, seed: 73 }));
   chimneys.push(cottage(-6.8, -19.5, { w: 4.4, d: 3.4, wallH: 2.9, roofH: 2.3, wall: '#7d5a78', door: C.gold, yaw: 0.15, seed: 75 }));
   mark(-14.5, -10, 5); mark(13.5, -14, 4.6); mark(-6.8, -19.5, 4.4);
+  STAGE = 'props';
   popup(...snowman(), { x: 5.0, z: 6.6, yaw: -0.15 }); mark(5.0, 6.6, 1.8);
   popup(...sleigh(), { x: -4.9, z: 7.2, yaw: 0.2 }); mark(-4.9, 7.2, 2.6);
   popup(...deer(true), { x: 10.6, z: -3.4, yaw: -0.2 }); popup(...deer(false), { x: 12.6, z: -1.6, yaw: 0.25, scale: 0.9 }); mark(11.6, -2.6, 2.8);
   for (const [x, z] of [[-8.2, -1.2], [8.0, -9.6], [-10.6, -6.4]]) { popup(...lampPost(), { x, z }); H.lamp(x, 3.4, z + 0.3, 0.75, 10); mark(x, z, 1.1); }
   popup(...fence(), { x: -12.2, z: -4.6, yaw: 0.3 }); popup(...fence(), { x: 14.6, z: -8.6, yaw: -0.35 }); mark(-12.2, -4.6, 2.6); mark(14.6, -8.6, 2.6);
   popup(...logs(), { x: -18.2, z: -7.2, yaw: 0.2 }); mark(-18.2, -7.2, 1.6);
+  STAGE = 'ground';
   for (const [x, z, w, s] of [[-0.4, 11.4, 5, 5], [8.6, 9.6, 4.4, 8], [-10.5, 1.5, 4.6, 9], [16, 3.6, 5.4, 11], [-11.5, 9.5, 5, 14], [-21, -1, 5, 21], [20, -5, 5, 23]]) {
-    H.stack(x, z, [0, 1, 2].map((k) => { const [pts, paint] = drift(w * (1 - k * 0.14), 1.9 - k * 0.5, k, s + k); return { pts, paint, d: k * 0.55, dx: (k - 1) * 0.5 }; }));
+    stack(x, z, [0, 1, 2].map((k) => { const [pts, paint] = drift(w * (1 - k * 0.14), 1.9 - k * 0.5, k, s + k); return { pts, paint, d: k * 0.55, dx: (k - 1) * 0.5 }; }));
     mark(x, z, w * 0.5);
   }
 
@@ -414,18 +431,19 @@ export function build(card) {
     if (!H.inFrame(x, z, 0.14, 4)) continue;
     const woods = 0.5 + 0.3 * Math.sin(x * 0.13 + 1.3) * Math.sin(z * 0.15 + 0.4) + 0.2 * Math.sin(x * 0.07 - z * 0.22 + 2);
     if (woods > 0.3 && free(x, z, 1.8) && !front(x, z) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > 3.7)) {
-      trees.push([x, z]); const p = PINES[Math.floor(rnd() * PINES.length)];
+      STAGE = 'woods'; trees.push([x, z]); const p = PINES[Math.floor(rnd() * PINES.length)];
       popup(p.pts, null, { materials: p.m, x, z, cross: true, scale: between(0.85, 1.2), sway: 0.3 });
     } else if (free(x, z, 0.9) && rnd() < 0.62) {
+      STAGE = 'ground';
       const k = rnd();
       if (k < 0.3) popup(...bush(), { x, z });
       else if (k < 0.52) popup(...rock(), { x, z });
       else if (k < 0.8 && !front(x, z)) popup(...sapling(Math.floor(rnd() * 1e4)), { x, z, cross: true, sway: 0.3 });
-      else { const s = Math.floor(rnd() * 1e4), w = between(3.4, 4.6); H.stack(x, z, [0, 1].map((q) => { const [pts, paint] = drift(w * (1 - q * 0.18), 1.4 - q * 0.45, q + 1, s + q); return { pts, paint, d: q * 0.5 }; })); }
+      else { const s = Math.floor(rnd() * 1e4), w = between(3.4, 4.6); stack(x, z, [0, 1].map((q) => { const [pts, paint] = drift(w * (1 - q * 0.18), 1.4 - q * 0.45, q + 1, s + q); return { pts, paint, d: q * 0.5 }; })); }
     }
   }
   // big blurred pines across the bottom edge of this frame
-  rnd = P2.rng(303);
+  rnd = P2.rng(303); STAGE = 'woods';
   for (const [sx, dz, s] of [[-1.02, 5.5, 1.9], [-0.42, 8, 1.5], [0.95, 6.4, 2.0], [0.36, 9, 1.4]]) {
     const p = H.groundAt(sx, -1); if (!p) continue; const q = PINES[Math.floor(rnd() * 5)];
     popup(q.pts, null, { materials: q.m, x: p.x, z: p.z + dz * (H.frame.aspect < 1 ? 0.6 : 1), cross: true, scale: s, sway: 0.3 });
@@ -459,7 +477,7 @@ export function build(card) {
   H.onStep((t, dt) => { life.update(dt, H.target); stepTrain(dt); });
   H.onRestart(() => { life.reset(H.target); trainA = Math.PI * 0.5 - 0.1; trainV = 0; steamT = 0; for (const s of steam) { s.age = 9; s.m.visible = false; } placeTrain(); });
 
-  if (card.auto) H.cue(0.3, () => H.setOpen(true));
+  if (card.auto) H.cue(0.3, open);
   H.start();
   return world;
 }
