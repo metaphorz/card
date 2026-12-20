@@ -281,7 +281,7 @@ export function build(card) {
       P.layer((g) => { g.fillRect(P.box.x0 - 1, P.box.y1 - 0.22, P.box.w + 2, 1); }, C.snow, { lip: 0.6 }); } });
     ch.position.set(-w * 0.24, -roofH * 0.2, 0); node.userData.ridge.add(ch);
     const h = popup(null, null, { node, height: wallH + roofH, x, z, yaw });
-    H.glowing(h.group); H.lamp(x + Math.sin(yaw) * 2.6, 2.0, z + Math.cos(yaw) * 2.6, 1, 11);
+    H.glowing(h.group); lamp(x + Math.sin(yaw) * 2.6, 2.0, z + Math.cos(yaw) * 2.6, 1, 11);
     return { object: ch, offset: [0, chH * 1.03, 0] };
   };
 
@@ -320,7 +320,7 @@ export function build(card) {
   }, { w: 4.2, h: 2.6, name: 'sleigh' });
   const lampPost = () => { const [pts, base] = P2.drawnPiece((g, ink) => {
     g.fillStyle = ink(C.iron); D.rect(g, -0.1, 0, 0.2, 3.0); D.rect(g, -0.3, 0, 0.6, 0.2, 0.05); D.rect(g, -0.36, 2.85, 0.72, 0.14, 0.04);
-    g.fillStyle = ink(C.window); D.rect(g, -0.28, 2.95, 0.56, 0.7, 0.06);
+    g.fillStyle = ink('#a9662a'); D.rect(g, -0.28, 2.95, 0.56, 0.7, 0.06);   // dark amber glass: the flame's glow does the lighting
     g.fillStyle = ink(C.iron); D.poly(g, [[-0.42, 3.62], [0.42, 3.62], [0, 4.0]]);
     g.fillStyle = ink(C.snow); D.ell(g, 0, 3.86, 0.3, 0.14);
     g.fillStyle = ink(C.red); D.rect(g, -0.22, 2.3, 0.44, 0.16, 0.06);
@@ -350,7 +350,8 @@ export function build(card) {
   const sapling = (seed) => conifer({ w: between(1.9, 2.5), h: between(2.6, 3.6), tiers: 3, seed, snow: 0.45, tones: [C.pineB, C.pine] });
 
   // ---- ?test: the material on a few cards -----------------------------------------------------------------------------
-  const chimneys = [], train = [];
+  const chimneys = [], train = [], gas = []; let nLamps = 0;
+  const lamp = (...a) => { nLamps++; return H.lamp(...a); };
   // the unfolding, in seconds after open(): [stage, start, gap between pieces or the span the stage is spread over]
   const PLAN = [['ground', 0.2, -2.4], ['woods', 1.8, -3.2], ['homes', 5.2, 0.9], ['props', 7.6, 0.3], ['gifts', 10.8, 0.4], ['tree', 13.2, 0], ['train', 15.6, 0.6], ['banner', 18.2, 0]];
   const SLOW = 3;   // every piece rises, overshoots and settles this many times slower than the kit's flap
@@ -373,7 +374,7 @@ export function build(card) {
 
   STAGE = 'tree';
   H.glowing(popup(treePts, treePaint, { x: TREE[0], z: TREE[1], cross: true, sway: 0.25, yaw: 0.42 }).group);
-  H.lamp(TREE[0], 5, TREE[1] + 2.4, 1.3, 15);
+  lamp(TREE[0], 5, TREE[1] + 2.4, 1.3, 15);
   // presents at the tree's foot, inside the ring
   STAGE = 'gifts';
   present(-2.1, -4.3, 0.75, 1.2, C.red, C.cream, 0.35, true, 31); present(-0.6, -3.6, 0.55, 0.8, C.gold, C.red, -0.3, false, 32);
@@ -401,7 +402,7 @@ export function build(card) {
   // the banner in front of the ring, facing the camera
   STAGE = 'banner';
   const BAN = [0, 3.7]; { const [pts, paint] = banner(); popup(pts, paint, { x: BAN[0], z: BAN[1], yaw: 0, order: 5.5 }); mark(BAN[0], BAN[1], 5.6); }
-  H.lamp(BAN[0], 3.2, BAN[1] + 2.5, 0.9, 12);
+  lamp(BAN[0], 3.2, BAN[1] + 2.5, 0.9, 12);
 
   STAGE = 'homes';
   chimneys.push(cottage(-14.5, -10, { yaw: 0.32, seed: 71 }));
@@ -412,7 +413,7 @@ export function build(card) {
   popup(...snowman(), { x: 5.0, z: 6.6, yaw: -0.15 }); mark(5.0, 6.6, 1.8);
   popup(...sleigh(), { x: -4.9, z: 7.2, yaw: 0.2 }); mark(-4.9, 7.2, 2.6);
   popup(...deer(true), { x: 10.6, z: -3.4, yaw: -0.2 }); popup(...deer(false), { x: 12.6, z: -1.6, yaw: 0.25, scale: 0.9 }); mark(11.6, -2.6, 2.8);
-  for (const [x, z] of [[-8.2, -1.2], [8.0, -9.6], [-10.6, -6.4]]) { popup(...lampPost(), { x, z }); H.lamp(x, 3.4, z + 0.3, 0.75, 10); mark(x, z, 1.1); }
+  for (const [x, z] of [[-8.2, -1.2], [8.0, -9.6], [-10.6, -6.4]]) { const h = popup(...lampPost(), { x, z }); gas.push({ card: h.pivot.children[0], light: nLamps, ph: gas.length * 2.3 + 0.7 }); lamp(x, 3.4, z + 0.3, 0.75, 10); mark(x, z, 1.1); }
   popup(...fence(), { x: -12.2, z: -4.6, yaw: 0.3 }); popup(...fence(), { x: 14.6, z: -8.6, yaw: -0.35 }); mark(-12.2, -4.6, 2.6); mark(14.6, -8.6, 2.6);
   popup(...logs(), { x: -18.2, z: -7.2, yaw: 0.2 }); mark(-18.2, -7.2, 1.6);
   STAGE = 'ground';
@@ -457,26 +458,39 @@ export function build(card) {
   life.mist({ count: 4, alpha: 0.06, color: '#dfe6f4' });
   life.reset(H.target);
 
-  const T3 = H.THREE, STEAM = 14, steamGeo = new T3.CircleGeometry(0.5, 18), steam = [];
-  for (let i = 0; i < STEAM; i++) { const m = new T3.Mesh(steamGeo, paperMaterial({ color: i % 2 ? '#d3daea' : '#c3cce0', side: T3.DoubleSide })); m.castShadow = false; m.visible = false; H.scene.add(m); steam.push({ m, age: 9, x: 0, y: 0, z: 0, s: 1 }); }
+  // the engine's smoke: small paper clouds (a lobed cut-out with a paler, smaller one glued on its front) that leave
+  // the funnel one after another, billow as they climb and hang where they were let go
+  const T3 = H.THREE, STEAM = 30, steam = [];
+  const lump = (seed, k, dx, dy) => { const r = P2.rng(seed), n = 5; return new T3.ShapeGeometry(Array.from({ length: n }, (_, i) => { const sh = new T3.Shape(), a = i / n * 6.283 + r();
+    sh.absarc((Math.cos(a) * 0.36 + dx) * k, (Math.sin(a) * 0.2 + (i % 2) * 0.12 + dy) * k, (0.3 + r() * 0.14) * k, 0, 6.283); return sh; }), 14); };
+  for (let i = 0; i < STEAM; i++) { const m = new T3.Mesh(lump(60 + i % 4, 1, 0, 0), paperMaterial({ color: i % 2 ? '#a9b3cf' : '#9ea9c8', side: T3.DoubleSide }));
+    const top = new T3.Mesh(lump(60 + i % 4, 0.8, -0.07, 0.09), paperMaterial({ color: '#d6dcea', side: T3.DoubleSide })); top.position.z = 0.03; m.add(top);
+    m.castShadow = top.castShadow = false; m.visible = false; H.scene.add(m); steam.push({ m, age: 99, x: 0, y: 0, z: 0, s: 1, spin: 0 }); }
   let steamT = 0, steamI = 0; const funnel = new T3.Vector3();
   const stepTrain = (dt) => {
     const up = train.every((c) => c.h.p > 0.97);
     trainV += ((up ? 2.7 : 0) - trainV) * Math.min(1, dt * 0.7);
     trainA -= trainV * dt / RING; placeTrain();
     for (const c of train) { const rock = Math.sin(trainA * RING * 2.2 + c.len) * 0.012 * (trainV / 2.7); c.h.sway = rock; }
-    if (trainV > 0.3 && (steamT += dt) > 0.42) {                     // a puff leaves the funnel and stays where it was let go
+    if (trainV > 0.3 && (steamT += dt) > 0.3) {                     // a puff leaves the funnel and stays where it was let go
       steamT = 0; const card = train[0].h.pivot.children[0].children[0]; card.updateWorldMatrix(true, false); funnel.set(0.98, 2.12, 0).applyMatrix4(card.matrixWorld);
-      const s = steam[steamI++ % STEAM]; Object.assign(s, { age: 0, x: funnel.x, y: funnel.y, z: funnel.z, s: 0.42 + (steamI % 3) * 0.1 });
+      const s = steam[steamI++ % STEAM]; Object.assign(s, { age: 0, x: funnel.x, y: funnel.y, z: funnel.z, s: 0.62 + (steamI % 4) * 0.1, spin: ((steamI * 7) % 5 - 2) * 0.09 });
     }
     for (const s of steam) {
-      s.age += dt; const u = s.age / 3.2; if (u >= 1) { s.m.visible = false; continue; }
-      const k = Math.min(1, u / 0.15) * (1 - Math.max(0, (u - 0.6) / 0.4) ** 2) * s.s * (0.45 + u * 0.75);
-      s.m.visible = true; s.m.position.set(s.x + s.age * 0.25, s.y + s.age * 0.6, s.z + s.age * 0.1); s.m.scale.setScalar(Math.max(0.001, k)); s.m.quaternion.copy(H.camera.quaternion);
+      s.age += dt; const u = s.age / 4.4; if (u >= 1) { s.m.visible = false; continue; }
+      const k = Math.min(1, u / 0.1) * (1 - Math.max(0, (u - 0.62) / 0.38) ** 2) * s.s * (0.3 + 0.95 * Math.sqrt(u));   // out of the funnel small, billowing as it climbs
+      s.m.visible = true; s.m.position.set(s.x + s.age * 0.22 + Math.sin(s.age * 1.3 + s.s * 9) * 0.12, s.y + 0.15 + 1.5 * (1 - Math.exp(-s.age * 0.55)) + s.age * 0.18, s.z + s.age * 0.1);
+      s.m.scale.setScalar(Math.max(0.001, k)); s.m.quaternion.copy(H.camera.quaternion); s.m.rotateZ(s.spin * s.age);
     }
   };
-  H.onStep((t, dt) => { life.update(dt, H.target); stepTrain(dt); });
-  H.onRestart(() => { life.reset(H.target); trainA = Math.PI * 0.5 - 0.1; trainV = 0; steamT = 0; for (const s of steam) { s.age = 9; s.m.visible = false; } placeTrain(); });
+  // gas light: a steady flame with a fast shimmer, a slower breathing and now and then a brief gutter; each post on
+  // its own phase, the pane and its pool of light on the snow together
+  const flame = (t, ph) => { const gut = Math.max(0, Math.sin(t * 0.83 + ph * 1.9)) ** 24 * (0.5 + 0.5 * Math.sin(t * 37 + ph));
+    return 0.86 + 0.09 * Math.sin(t * 11.3 + ph) + 0.06 * Math.sin(t * 27.1 + ph * 2.1) + 0.07 * Math.sin(t * 2.2 + ph * 0.7) - 0.5 * gut; };
+  const stepGas = (t) => { for (const q of gas) { const f = flame(t, q.ph), L = H.lampLights?.[q.light];
+    q.card.userData.setGlow?.(0.05 + 0.95 * f ** 4); if (L) { q.base ??= L.intensity; L.intensity = q.base * (0.15 + 1.05 * f * f); } } };
+  H.onStep((t, dt) => { life.update(dt, H.target); stepTrain(dt); stepGas(t); });
+  H.onRestart(() => { life.reset(H.target); trainA = Math.PI * 0.5 - 0.1; trainV = 0; steamT = 0; for (const s of steam) { s.age = 99; s.m.visible = false; } placeTrain(); });
 
   for (const h of H.hinges) { const step = h.spring.step.bind(h.spring); h.spring.step = (dt) => step(dt / SLOW); }
   if (card.auto) H.cue(0.3, open);
